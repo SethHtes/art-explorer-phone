@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Art">
+<meta name="theme-color" content="#eceeed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191b1b" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Art Explorer</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --wall: #eceeed; --panel: #f8f9f8; --ink: #1a1d1c; --soft: #5b6360;
+  --line: #cfd4d1; --field: #ffffff; --accent: #0b5a56; --on-accent: #ffffff; --stage: #d9dcda;
+  --serif: ui-serif, "New York", "Iowan Old Style", Palatino, Georgia, serif;
+  --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
+  --left: env(safe-area-inset-left, 0px); --right: env(safe-area-inset-right, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --wall: #191b1b; --panel: #212424; --ink: #eceeec; --soft: #a2aaa6;
+    --line: #3a3f3d; --field: #2a2e2d; --accent: #7cc7be; --on-accent: #0e2321; --stage: #101111;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--wall); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--field); min-height: 44px; padding: 0 16px; touch-action: manipulation; }
+button:disabled { opacity: .35; }
+button.plain { border: 0; background: none; color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+
+/* home */
+#home { padding: calc(var(--top) + 14px) calc(var(--right) + 16px) calc(var(--bottom) + 32px) calc(var(--left) + 16px); }
+#home h1 { font: 500 30px/1.15 var(--serif); margin: 0 0 14px; text-wrap: balance; }
+#tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+#tabs button { flex: 1; }
+#tabs button[aria-pressed=true] { background: var(--accent); border-color: var(--accent);
+  color: var(--on-accent); font-weight: 600; }
+#grid { position: relative; }
+.work { position: absolute; border: 0; background: none; padding: 0; border-radius: 0; text-align: left;
+  display: block; }
+.work img { display: block; width: 100%; background: var(--line); }
+.work .t, .work .a { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.work .t { font: 15px/1.25 var(--serif); margin-top: 7px; -webkit-line-clamp: 2; max-height: 38px; }
+.work .a { font-size: 13px; line-height: 18px; color: var(--soft); -webkit-line-clamp: 1; height: 18px; }
+#foot { margin-top: 24px; text-align: center; color: var(--soft); font-size: 14px; }
+#foot button { width: 100%; font-size: 16px; }
+#foot textarea { width: 100%; height: 130px; font: 13px/1.4 ui-monospace, monospace; margin-top: 10px; }
+#foot p { margin: 12px auto; max-width: 34em; }
+
+/* one work */
+#one { position: fixed; inset: 0; z-index: 1; background: var(--panel); overflow-y: auto;
+  overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; }
+#nav { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; background: var(--panel);
+  padding: var(--top) calc(var(--right) + 4px) 0 calc(var(--left) + 4px); border-bottom: 1px solid var(--line); }
+#nav button { min-width: 48px; padding: 0 12px; }
+#nav #back { margin-right: auto; }
+#fav { font-size: 24px; line-height: 1; }
+#frame { display: grid; place-items: center; width: 100%; padding: 0; border: 0; border-radius: 0;
+  background: var(--stage); touch-action: pan-y; }
+#frame img { display: block; max-width: 100%; max-height: 68vh; max-height: 68svh; background: var(--line);
+  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+#words { max-width: 40em; margin: 0 auto;
+  padding: 20px calc(var(--right) + 20px) calc(var(--bottom) + 40px) calc(var(--left) + 20px); }
+#words h1 { font: 500 26px/1.2 var(--serif); margin: 0 0 6px; text-wrap: balance; overflow-wrap: anywhere; }
+#date { color: var(--soft); }
+section { margin-top: 24px; }
+section h2 { font: 600 14px/1.4 system-ui, sans-serif; margin: 0 0 8px; }
+.prose { font: 18px/1.6 var(--serif); overflow-wrap: anywhere; }
+.prose p, .prose ul, .prose ol { margin: 0 0 14px; }
+.prose h2 { font: 600 18px/1.4 var(--serif); margin: 20px 0 6px; }
+.prose ul, .prose ol { padding-left: 22px; }
+.note { color: var(--soft); font-size: 14px; margin: 0; }
+#dutch { padding: 0; }
+dl { margin: 0; display: grid; grid-template-columns: 76px 1fr; gap: 8px 12px; font-size: 15px; }
+dt { color: var(--soft); }
+dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* the next work, waiting beside this one during a swipe */
+#page { background: var(--panel); }
+.beside { position: absolute; left: 0; width: 100%; overflow: hidden; }
+
+/* zoom */
+#viewer { position: fixed; inset: 0; z-index: 2; background: #101111; overflow: hidden; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#viewer img { position: absolute; max-width: none; pointer-events: none; }
+#viewer button { position: absolute; z-index: 1; top: calc(var(--top) + 10px); right: calc(var(--right) + 12px);
+  width: 44px; padding: 0; border: 0; border-radius: 50%; background: #000a; color: #fff; font-size: 24px; }
+#status { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--bottom) + 16px); transform: translateX(-50%);
+  background: #000b; color: #fff; font-size: 14px; padding: 4px 12px; border-radius: 8px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main id="home">
+  <h1 id="day">Art Explorer</h1>
+  <div id="tabs">
+    <button id="today" aria-pressed="true">Today</button>
+    <button id="favs" aria-pressed="false">Favorites</button>
+  </div>
+  <div id="grid"></div>
+  <div id="foot"></div>
+</main>
+
+<div id="one" hidden>
+  <nav id="nav">
+    <button class="plain" id="back">Back</button>
+    <button class="plain" id="fav"></button>
+    <button class="plain" id="prev" aria-label="Previous work">←</button>
+    <button class="plain" id="next" aria-label="Next work">→</button>
+  </nav>
+  <div id="page">
+    <button id="frame" aria-label="Zoom in"><img id="pic" alt="" draggable="false"></button>
+    <div id="words">
+      <h1 id="title"></h1>
+      <div id="artist"></div>
+      <div id="date"></div>
+      <section id="museum"><h2>From the museum</h2><div class="prose" id="text"></div><button class="plain" id="dutch"></button></section>
+      <section id="picture"><h2>The museum’s description of the picture</h2><div class="prose" id="alt"></div></section>
+      <section><dl id="facts"></dl></section>
+      <section><a id="link" target="_blank" rel="noopener"></a></section>
+      <section id="claude"><h2>From Claude</h2><div class="prose" id="story"></div><p class="note">Written by Claude. It can make mistakes.</p></section>
+    </div>
+  </div>
+</div>
+
+<div id="viewer" role="dialog" aria-label="Zoomed picture" hidden>
+  <div id="layer"></div>
+  <div id="status" role="status" hidden></div>
+  <button id="shut" aria-label="Close zoom">×</button>
+</div>
+
+<script>
+'use strict';
+const PER_DAY = 50;
+const $ = id => document.getElementById(id);
+const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const thumb = w => `t/${w.u}.jpg`, picture = w => `p/${w.u}.jpg`;
+
+let all = [], works = new Map(), list = [], tab = 'today', extra = 0, day = null, current = null;
+
+/* ---------- today's works ---------- */
+const today = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+function hash(s) {  // FNV-1a with a final mix: the same order every time for the same text
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909);
+  return (h ^ h >>> 16) >>> 0;
+}
+const shuffled = seed => all.map(w => [hash(seed + ' ' + w.u), w]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+// The pool is shuffled, then dealt out a day at a time, so nothing repeats until it runs out.
+function picks(d) {
+  const days = Math.max(1, Math.floor(all.length / PER_DAY)), at = d % days * PER_DAY;
+  return shuffled('round ' + Math.floor(d / days)).slice(at, at + PER_DAY);
+}
+function more(d) {
+  const had = new Set(picks(d));
+  return shuffled('more ' + d).filter(w => !had.has(w));
+}
+
+/* ---------- favorites: those from the Mac, plus changes made here ---------- */
+let changes = {};
+try { changes = JSON.parse(localStorage.getItem('favorites')) || {}; } catch {}
+const isFav = w => changes[w.id] ?? !!w.fav;
+function setFav(w, on) {
+  if (on === !!w.fav) delete changes[w.id]; else changes[w.id] = on;
+  try { localStorage.setItem('favorites', JSON.stringify(changes)); } catch {}
+}
+
+/* ---------- the wall ---------- */
+function draw() {
+  const base = tab === 'favs' ? all.filter(isFav) : [...picks(day), ...more(day).slice(0, extra)];
+  list = base;
+  $('day').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  $('today').ariaPressed = tab === 'today';
+  $('favs').ariaPressed = tab === 'favs';
+  const old = new Map([...$('grid').children].map(e => [e.dataset.u, e]));
+  $('grid').replaceChildren(...list.map(w => old.get(w.u) || card(w)));
+  arrange();
+  foot();
+}
+function retrying(img) {  // a weak signal can drop a few of many pictures
+  let tries = 0;
+  img.onerror = () => { if (tries++ < 4) setTimeout(() => { img.src = img.src; }, 1000 * 2 ** tries); };
+  return img;
+}
+function card(w) {
+  const e = make('button', { className: 'work', onclick: () => { location.hash = w.u; } },
+    retrying(make('img', { src: thumb(w), alt: '', loading: 'lazy', decoding: 'async' })),
+    make('span', { className: 't', textContent: w.title }),
+    make('span', { className: 'a', textContent: w.artist || 'Unknown artist' }));
+  e.dataset.u = w.u;
+  return e;
+}
+function arrange() {
+  const width = $('grid').clientWidth, gap = 14, n = Math.max(2, Math.floor(width / 200));
+  const cw = (width - gap * (n - 1)) / n, ends = Array(n).fill(0);
+  [...$('grid').children].forEach((e, i) => {
+    const w = list[i], c = ends.indexOf(Math.min(...ends)), h = Math.min(cw * w.h / w.w, cw * 2.2);
+    e.style.cssText = `left:${c * (cw + gap)}px;top:${ends[c]}px;width:${cw}px`;
+    e.firstChild.style.cssText = `height:${h}px;object-fit:cover`;
+    ends[c] += h + 63 + 18;
+  });
+  $('grid').style.height = Math.max(...ends) + 'px';
+}
+function foot() {
+  const kids = [];
+  if (tab === 'today') {
+    if (list.length < all.length) kids.push(make('button', { textContent: `Show ${PER_DAY} more`, onclick: () => { extra += PER_DAY; draw(); } }));
+  } else {
+    if (!list.length) kids.push(make('p', { textContent: 'No favorites yet. Open a work and tap the star to keep it here.' }));
+    if (Object.keys(changes).length) kids.push(
+      make('button', { textContent: 'Copy changes for the Mac', onclick: copy }),
+      make('p', { id: 'copied', textContent: 'Favorites you change here stay on this phone until you copy them to the Mac.' }));
+  }
+  $('foot').replaceChildren(...kids);
+}
+async function copy() {
+  const text = Object.entries(changes).map(([id, on]) =>
+    `${on ? '+' : '-'} ${id} ${all.find(w => w.id === id)?.title || ''}`.replace(/\s+/g, ' ')).join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copied').textContent = 'Copied.';
+  } catch {  // copying needs https, so show the text instead
+    $('foot').querySelector('textarea')?.remove();
+    $('copied').textContent = 'Select and copy this text:';
+    $('copied').after(make('textarea', { value: text, readOnly: true, ariaLabel: 'Favorites to copy' }));
+  }
+}
+
+/* ---------- one work. The address says what is open: #work or #work/zoom ---------- */
+function route() {
+  const [u, zoomed] = location.hash.slice(1).split('/');
+  if (works.has(u)) { if (u !== current) open(works.get(u)); } else close();
+  if (current && zoomed) openViewer(); else closeViewer();
+}
+const blank = $('page').cloneNode(true);
+let nearby = [];  // the pictures either side of this one, already loaded for a swipe
+function fill(page, w) {
+  const $ = id => page.querySelector('#' + id), img = $('pic');  // two pages exist during a swipe
+  img.width = w.w; img.height = w.h;
+  img.style.cssText = `width:min(100%, 68svh * ${w.w / w.h}, ${w.w}px);height:auto;aspect-ratio:${w.w}/${w.h}`;
+  img.alt = w.alt || w.title;
+  // Show the thumbnail at once, at its final size, and swap in the picture when it arrives.
+  const src = picture(w), sharp = nearby.find(n => n.getAttribute('src') === src) || Object.assign(new Image(), { src });
+  if (sharp.complete && sharp.naturalWidth) img.src = sharp.src;
+  else { img.src = thumb(w); sharp.addEventListener('load', () => { img.src = sharp.src; }); }
+  $('title').textContent = w.title;
+  $('artist').textContent = w.artist || 'Unknown artist';
+  $('date').textContent = w.date || 'Undated';
+  $('claude').hidden = !w.story;
+  $('story').innerHTML = markdown(w.story || '');
+  $('museum').hidden = !w.text && !w.fact;
+  const say = dutch => {
+    $('text').innerHTML = markdown((dutch ? w.dutch : w.text) || '') + (w.fact ? markdown('**Did you know?** ' + w.fact) : '');
+    $('text').lang = dutch ? 'nl' : 'en';
+    $('dutch').textContent = dutch ? 'Show English' : 'Show Dutch';
+    $('dutch').onclick = () => say(!dutch);
+  };
+  say(false);
+  $('dutch').hidden = !w.dutch;
+  $('picture').hidden = !w.alt;
+  $('alt').textContent = w.alt || '';
+  $('facts').replaceChildren(...[['Museum', w.museum], ['Culture', w.culture === w.artist ? '' : w.culture],
+    ['Medium', w.medium], ['Size', w.dims?.trim()], ['Type', w.type], ['Credit', w.credit], ['Number', w.num]]
+    .filter(f => f[1]).flatMap(([k, v]) => [make('dt', { textContent: k }), make('dd', { textContent: v })]));
+  $('link').hidden = !w.url;
+  $('link').href = w.url || '';
+  $('link').textContent = `View at ${w.site}`;
+  return page;
+}
+function open(w) {
+  slide?.drop();
+  document.body.style.overflow = 'hidden';
+  $('home').inert = true;
+  $('one').hidden = false;
+  $('page').replaceWith(fill(blank.cloneNode(true), w));
+  show(w);
+}
+function show(w) {  // everything around the page
+  current = w.u;
+  document.title = w.title;
+  $('one').scrollTop = 0;
+  drawFav();
+  const at = list.indexOf(w);
+  $('prev').disabled = at <= 0;
+  $('next').disabled = at < 0 || at >= list.length - 1;
+  nearby = [list[at + 1], list[at - 1]].filter(n => at >= 0 && n).map(n => Object.assign(new Image(), { src: picture(n) }));
+}
+function close() {
+  if (!current) return;
+  const e = [...$('grid').children].find(e => e.dataset.u === current);
+  current = null;
+  document.title = 'Art Explorer';
+  document.body.style.overflow = '';
+  slide?.drop();
+  $('one').hidden = true;
+  $('home').inert = false;
+  $('pic').removeAttribute('src');
+  if (tab === 'favs') draw();
+  newDay();
+  if (e?.isConnected) {
+    const r = e.getBoundingClientRect();
+    if (r.bottom < 60 || r.top > innerHeight - 60) scrollBy(0, r.top - innerHeight / 3);
+    e.focus({ preventScroll: true });
+  }
+}
+function drawFav() {
+  const on = isFav(works.get(current));
+  $('fav').textContent = on ? '★' : '☆';
+  $('fav').ariaPressed = on;
+  $('fav').ariaLabel = 'Favorite';
+}
+/* Moving to the next work: its page is placed beside this one and both slide together,
+   following the finger. When they stop, the new page simply takes the old one's place. */
+let slide = null;
+const neighbor = by => { const at = list.findIndex(w => w.u === current); return at < 0 ? undefined : list[at + by]; };
+function beginSlide(by) {
+  const w = neighbor(by), here = $('page'), one = $('one'), apart = one.clientWidth + 16;
+  const there = w && fill(blank.cloneNode(true), w), top = $('nav').offsetHeight;
+  if (there) {
+    there.className = 'beside';
+    there.style.top = one.scrollTop + top + 'px';
+    there.style.height = one.clientHeight - top + 'px';
+    here.after(there);
+  }
+  const pages = there ? [[here, 0], [there, by * apart]] : [[here, 0]];
+  let x = 0, moving = [];
+  const me = slide = {
+    by,
+    to(dx) {  // never past the neighbor, and only a little way if there is none
+      x = there ? (by > 0 ? Math.max(-apart, Math.min(0, dx)) : Math.min(apart, Math.max(0, dx))) : dx / 4;
+      for (const [p, at] of pages) p.style.transform = `translateX(${at + x}px)`;
+    },
+    end(go, speed = 0) {
+      const target = go && there ? -by * apart : 0, from = x;
+      const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0
+        : Math.min(320, Math.max(140, Math.abs(target - from) / Math.max(1.3, speed)));
+      me.done = () => { me.drop(); if (target) { here.replaceWith(there); there.className = ''; there.style.cssText = ''; arrive(w); } };
+      moving = pages.map(([p, at]) => p.animate([{ transform: `translateX(${at + from}px)` }, { transform: `translateX(${at + target}px)` }],
+        { duration: ms, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'forwards' }));
+      moving[0].onfinish = () => { if (slide === me) me.done(); };
+      setTimeout(moving[0].onfinish, ms + 150);  // in case the phone pauses the animation
+    },
+    drop() {  // put everything back at once
+      slide = null;
+      for (const m of moving) m.cancel();
+      here.style.transform = '';
+      there?.remove();
+    },
+  };
+  me.to(0);
+  return me;
+}
+function arrive(w) {
+  history.replaceState({ depth }, '', '#' + w.u);
+  show(w);
+}
+function step(by) {
+  slide?.done ? slide.done() : slide?.drop();
+  if (neighbor(by)) beginSlide(by).end(true);
+}
+// Going back in history keeps the phone's own back gesture in step with these buttons. A
+// work opened directly from its address has nothing behind it in this app.
+let depth = 0;
+addEventListener('hashchange', () => { depth = history.state?.depth ?? depth + 1; history.replaceState({ depth }, ''); route(); });
+function leave(to) { if (depth > 0) history.back(); else { history.replaceState({ depth: 0 }, '', to); route(); } }
+
+$('back').onclick = () => leave(location.pathname);
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('fav').onclick = () => { const w = works.get(current); setFav(w, !isFav(w)); drawFav(); };
+$('today').onclick = () => { tab = 'today'; draw(); scrollTo(0, 0); };
+$('favs').onclick = () => { tab = 'favs'; draw(); scrollTo(0, 0); };
+
+/* swipe sideways for the next work; two fingers on the picture start zooming */
+let swipe = null, swiped = 0;
+$('one').addEventListener('pointerdown', e => {
+  if (!e.isPrimary) { if (swipe?.on) slide?.drop(); swipe = null; return; }
+  if (slide?.done) slide.done();  // a quick second swipe finishes the first
+  // The screen edge belongs to the phone's own back gesture.
+  swipe = e.pointerType === 'mouse' || e.clientX < 24 || e.target.closest('#nav') ? null : { x: e.clientX, y: e.clientY, last: e.clientX, at: e.timeStamp, speed: 0 };
+});
+$('one').addEventListener('pointermove', e => {
+  if (!swipe || !e.isPrimary) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  if (!swipe.on) {
+    if (Math.hypot(dx, dy) < 10) return;
+    if (Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }
+    swipe.on = true;
+    swipe.x = e.clientX;  // start from here, so the page does not jump to catch up
+  }
+  const moved = e.clientX - swipe.x, by = moved < 0 ? 1 : -1;
+  if (moved && slide?.by !== by) { slide?.drop(); beginSlide(by); }
+  slide?.to(moved);
+  const dt = Math.max(1, e.timeStamp - swipe.at);
+  swipe.speed = swipe.speed * .5 + (e.clientX - swipe.last) / dt * .5;
+  swipe.last = e.clientX;
+  swipe.at = e.timeStamp;
+});
+for (const type of ['pointerup', 'pointercancel']) $('one').addEventListener(type, e => {
+  if (!swipe || !e.isPrimary) return;
+  const { on, x, speed, last, at } = swipe;
+  swipe = null;
+  if (!on) return;
+  swiped = Date.now();
+  if (!slide) return;
+  const flick = e.timeStamp - at < 80 ? -speed * slide.by : 0, far = (x - last) * slide.by;
+  slide.end(type === 'pointerup' && flick > -.2 && (far > innerWidth * .35 || flick > .3 && far > 12), Math.abs(speed));
+});
+const zoomIn = () => { if (current && $('viewer').hidden) { slide?.drop(); location.hash = current + '/zoom'; } };
+$('one').addEventListener('click', e => { if (e.target.closest('#frame') && Date.now() - swiped > 400) zoomIn(); });
+
+/* ---------- zoom. Positions are screen points; `scale` is points per original pixel ---------- */
+const layer = $('layer'), viewer = $('viewer');
+let v = null, fingers = new Map(), glide = 0;
+const DENSITY = Math.min(2, devicePixelRatio || 1);  // sharp enough, with far fewer tiles than 3x
+
+function openViewer() {
+  if (v) return;
+  const w = works.get(current), base = make('img', { src: picture(w), alt: w.alt || w.title });
+  viewer.hidden = false;
+  $('one').inert = true;
+  layer.replaceChildren(base);
+  v = { w, base, W: w.w, H: w.h, scale: 1, x: 0, y: 0, tiles: new Map() };
+  fit();
+  $('shut').focus({ preventScroll: true });
+}
+function closeViewer() {
+  if (!v) return;
+  cancelAnimationFrame(glide);
+  clearTimeout(v.timer);
+  layer.replaceChildren();
+  viewer.hidden = true;
+  $('one').inert = false;
+  $('status').hidden = true;
+  fingers.clear();
+  v = null;
+}
+const fitScale = () => Math.min(innerWidth / v.W, innerHeight / v.H);
+const maxScale = () => Math.max(1, fitScale() * 4);
+function fit() { v.scale = fitScale(); settle(); }
+function settle() {  // keep the picture on screen, centered when it is smaller than the screen
+  const keep = (at, size, room) => size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, at));
+  v.scale = Math.min(maxScale(), Math.max(fitScale(), v.scale));
+  v.x = keep(v.x, v.W * v.scale, innerWidth);
+  v.y = keep(v.y, v.H * v.scale, innerHeight);
+  paint();
+}
+function zoomAt(scale, x, y) {
+  scale = Math.min(maxScale(), Math.max(fitScale(), scale));
+  v.x = x - (x - v.x) * scale / v.scale;
+  v.y = y - (y - v.y) * scale / v.scale;
+  v.scale = scale;
+}
+function put(img, x, y, w, h) {  // whole device pixels, so neighboring tiles have no seams
+  const at = n => Math.round(n * devicePixelRatio) / devicePixelRatio;
+  const L = at(v.x + x * v.scale), T = at(v.y + y * v.scale);
+  img.style.cssText = `left:${L}px;top:${T}px;width:${at(v.x + (x + w) * v.scale) - L}px;height:${at(v.y + (y + h) * v.scale) - T}px`;
+}
+function paint() {
+  v.wasFit = fitScale();  // so turning the phone can tell whether the whole picture was showing
+  put(v.base, 0, 0, v.W, v.H);
+  if (v.big) put(v.big, 0, 0, v.W, v.H);
+  for (const t of v.tiles.values()) put(t.img, t.x, t.y, t.w, t.h);
+  clearTimeout(v.timer);
+  v.timer = setTimeout(sharpen, 120);
+}
+function say(text) { $('status').textContent = text; $('status').hidden = !text; }
+
+// Once zoomed past what the saved picture holds, get detail straight from the museum.
+async function sharpen() {
+  const me = v, z = v.w.zoom;
+  if (v.W * v.scale * DENSITY <= v.w.w * 1.05) return;
+  if (!z || v.dull) {
+    if (!v.told) { v.told = true; say('The museum offers no sharper picture'); setTimeout(() => { if (v === me) say(''); }, 3000); }
+    return;
+  }
+  if (z.file) {
+    if (v.big || v.failed && Date.now() - v.failed < 5000) return;
+    say('Loading detail');
+    const img = v.big = make('img', { src: z.file, alt: '' });
+    img.style.visibility = 'hidden';
+    try { await img.decode(); } catch {
+      if (v === me) { me.big = null; me.failed = Date.now(); say('No detail: the museum could not be reached'); }
+      return;
+    }
+    if (v !== me) return;
+    say('');
+    if (img.naturalWidth <= v.w.w * 1.1) {  // Chicago sends a small copy of some works
+      v.big = null;
+      v.dull = true;
+      return sharpen();
+    }
+    resize(img.naturalWidth, img.naturalHeight);
+    layer.append(img);
+    paint();
+    return;
+  }
+  if (!v.info) {
+    if (v.asking || v.failed && Date.now() - v.failed < 5000) return;
+    v.asking = true;
+    say('Loading detail');
+    try {
+      const r = await fetch(z.tiles + '/info.json');
+      if (!r.ok) throw Error(r.status);
+      const info = await r.json();
+      if (v !== me) return;
+      me.info = info;
+      resize(info.width, info.height);
+      say('');
+    } catch {
+      if (v === me) { me.failed = Date.now(); say('No detail: the museum could not be reached'); }
+    }
+    me.asking = false;
+    if (v === me && me.info) paint();
+    return;
+  }
+  tile(z.tiles);
+}
+// The museum's own size replaces the saved picture's, without moving anything on screen.
+function resize(W, H) {
+  v.scale *= v.W / W;
+  v.W = W; v.H = H;
+}
+function tile(from) {
+  const { W, H } = v, step = Math.max(1, 2 ** Math.floor(Math.log2(1 / (v.scale * DENSITY)) + .3)), size = 1024 * step;
+  const me = v, want = new Set();
+  const range = (at, room, length) => [Math.max(0, Math.floor(-at / v.scale / size)), Math.min(Math.ceil(length / size), Math.ceil((room - at) / v.scale / size))];
+  const [c0, c1] = range(v.x, innerWidth, W), [r0, r1] = range(v.y, innerHeight, H);
+  for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
+    const key = `${step}/${c}/${r}`;
+    want.add(key);
+    if (v.tiles.has(key)) continue;
+    const x = c * size, y = r * size, w = Math.min(size, W - x), h = Math.min(size, H - y);
+    const img = make('img', { alt: '' }), t = { img, x, y, w, h, ready: false };
+    v.tiles.set(key, t);
+    img.onload = () => { t.ready = true; if (v === me) tidy(); };
+    img.onerror = () => { img.remove(); me.tiles.delete(key); };  // tried again on the next move
+    img.src = `${from}/${x},${y},${w},${h}/${Math.ceil(w / step)},/0/default.jpg`;
+    put(img, x, y, w, h);
+    layer.append(img);
+  }
+  v.want = want;
+  tidy();
+}
+function tidy() {  // keep the blurrier tiles underneath until the sharp ones have arrived
+  if (![...v.want].every(k => !v.tiles.has(k) || v.tiles.get(k).ready)) return;
+  for (const [k, t] of v.tiles) if (!v.want.has(k)) { t.img.remove(); v.tiles.delete(k); }
+}
+
+/* fingers are followed on the whole window, so a pinch begun on the small picture carries on here */
+const middle = () => { const p = [...fingers.values()]; return { x: p.reduce((s, q) => s + q.x, 0) / p.length, y: p.reduce((s, q) => s + q.y, 0) / p.length, gap: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 }; };
+let grip = null, speed = null, tap = null, start = null;
+addEventListener('pointerdown', e => {
+  if (e.isPrimary) fingers.clear();
+  const zooming = !viewer.hidden;
+  if (zooming ? e.target.closest('button') : !e.target.closest('#frame')) return;
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!zooming && fingers.size === 2) zoomIn();
+  cancelAnimationFrame(glide);
+  grip = middle();
+  speed = null;
+  start = fingers.size === 1 ? { x: e.clientX, y: e.clientY, at: Date.now(), atFit: v && v.scale <= fitScale() * 1.01 } : null;
+});
+addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId)) return;
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!v) return;
+  const m = middle(), now = performance.now();
+  if (m.gap && grip.gap) zoomAt(v.scale * m.gap / grip.gap, m.x, m.y);
+  v.x += m.x - grip.x;
+  v.y += m.y - grip.y;
+  if (fingers.size === 1) {
+    const dt = Math.max(1, now - (speed?.at ?? now - 16)), mix = (a, b) => (a ?? b) * .6 + b * .4;
+    speed = { x: mix(speed?.x, (m.x - grip.x) / dt), y: mix(speed?.y, (m.y - grip.y) / dt), at: now };
+  }
+  grip = m;
+  if (start?.atFit && fingers.size === 1) paint(); else settle();
+});
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
+  if (!fingers.delete(e.pointerId) || !v) return;
+  if (fingers.size) { grip = middle(); speed = null; return; }
+  if (type === 'pointercancel' || !start) return settle();
+  const dx = e.clientX - start.x, dy = e.clientY - start.y;
+  if (start.atFit && dy > 90 && dy > Math.abs(dx) * 1.5) return leave('#' + current);  // pull down to close
+  if (Math.hypot(dx, dy) < 10 && Date.now() - start.at < 300) {
+    if (tap && Date.now() - tap.at < 320 && Math.hypot(tap.x - e.clientX, tap.y - e.clientY) < 40) {
+      tap = null;
+      if (v.scale > fitScale() * 1.2) fit();
+      else { zoomAt(fitScale() * 3, e.clientX, e.clientY); settle(); }
+    } else tap = { x: e.clientX, y: e.clientY, at: Date.now() };
+    return;
+  }
+  settle();
+  if (speed && performance.now() - speed.at < 60 && !start.atFit && !matchMedia('(prefers-reduced-motion: reduce)').matches) coast(speed);
+});
+function coast({ x, y }) {
+  let last = performance.now();
+  const go = now => {
+    if (!v) return;
+    const dt = Math.min(40, now - last), slow = Math.exp(-dt / 325);
+    last = now;
+    v.x += x * dt; v.y += y * dt;
+    x *= slow; y *= slow;
+    settle();
+    if (Math.hypot(x, y) > .02) glide = requestAnimationFrame(go);
+  };
+  glide = requestAnimationFrame(go);
+}
+$('shut').onclick = () => leave('#' + current);
+viewer.addEventListener('wheel', e => { e.preventDefault(); zoomAt(v.scale * Math.exp(-e.deltaY / 300), e.clientX, e.clientY); settle(); }, { passive: false });
+for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => { if (current) e.preventDefault(); }, { passive: false });
+addEventListener('keydown', e => {
+  if (!current) return;
+  if (e.key === 'Escape') v ? leave('#' + current) : leave(location.pathname);
+  else if (!v && e.key === 'ArrowLeft') step(-1);
+  else if (!v && e.key === 'ArrowRight') step(1);
+});
+let width = 0;
+addEventListener('resize', () => {
+  if (v) { const whole = v.scale <= v.wasFit * 1.01; whole ? fit() : settle(); }
+  if (innerWidth !== width) { width = innerWidth; arrange(); }
+});
+
+/* A small, safe subset of Markdown, as in the Mac app: everything is escaped first. */
+function markdown(src) {
+  const inline = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\w*])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>')
+    .replace(/(^|[^\w/])_([^_\n]+)_(?!\w)/g, '$1<em>$2</em>');
+  return src.trim().split(/\n\s*\n/).filter(Boolean).map(b => {
+    const ls = b.split('\n');
+    if (/^#{1,6} /.test(b)) return `<h2>${inline(ls[0].replace(/^#+ /, ''))}</h2>` +
+      (ls.length > 1 ? `<p>${inline(ls.slice(1).join(' '))}</p>` : '');
+    if (ls.every(l => /^\s*[-*] /.test(l))) return `<ul>${ls.map(l => `<li>${inline(l.replace(/^\s*[-*] /, ''))}</li>`).join('')}</ul>`;
+    if (ls.every(l => /^\s*\d+\. /.test(l))) return `<ol>${ls.map(l => `<li>${inline(l.replace(/^\s*\d+\. /, ''))}</li>`).join('')}</ol>`;
+    if (/^-{3,}$/.test(b.trim())) return '';
+    return `<p>${inline(ls.join(' '))}</p>`;
+  }).join('');
+}
+
+/* ---------- offline copies and the change of day ---------- */
+async function save() {  // today's works and the favorites, dropping everything older
+  if (!navigator.serviceWorker || !window.caches) return;
+  try {
+    const keep = [...new Set([...all.filter(isFav), ...picks(day)])].flatMap(w => [thumb(w), picture(w)]);
+    const pics = await caches.open('pics'), urls = new Set(keep.map(k => new URL(k, location.href).href));
+    const have = new Set();
+    for (const r of await pics.keys()) if (urls.has(r.url)) have.add(r.url); else await pics.delete(r);
+    for (const url of urls) if (!have.has(url)) await pics.add(url);
+  } catch {}  // no connection or no room: the next visit carries on from here
+}
+function newDay() {
+  if (day === today() || current) return;
+  day = today();
+  extra = 0;
+  draw();
+  scrollTo(0, 0);
+  save();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && all.length) newDay(); });
+
+(async () => {
+  try {
+    const r = await fetch('data.json');
+    if (!r.ok) throw Error(r.status);
+    all = (await r.json()).works;
+  } catch {
+    $('foot').replaceChildren(make('p', { textContent: 'The collection could not be loaded. Check your connection.' }),
+      make('button', { textContent: 'Try again', onclick: () => location.reload() }));
+    return;
+  }
+  works = new Map(all.map(w => [w.u, w]));
+  width = innerWidth;
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+  depth = history.state?.depth ?? 0;
+  history.replaceState({ depth }, '');
+  newDay();
+  route();
+})();
+</script>
+</body>
+</html>
