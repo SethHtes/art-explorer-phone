@@ -7,147 +7,160 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Art">
-<meta name="theme-color" content="#eceeed" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#191b1b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#141515">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <title>Art Explorer</title>
 <style>
 :root {
-  color-scheme: light dark;
-  --wall: #eceeed; --panel: #f8f9f8; --ink: #1a1d1c; --soft: #5b6360;
-  --line: #cfd4d1; --field: #ffffff; --accent: #0b5a56; --on-accent: #ffffff; --stage: #d9dcda;
+  color-scheme: dark;
   --serif: ui-serif, "New York", "Iowan Old Style", Palatino, Georgia, serif;
   --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
   --left: env(safe-area-inset-left, 0px); --right: env(safe-area-inset-right, 0px);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --wall: #191b1b; --panel: #212424; --ink: #eceeec; --soft: #a2aaa6;
-    --line: #3a3f3d; --field: #2a2e2d; --accent: #7cc7be; --on-accent: #0e2321; --stage: #101111;
-  }
+  --shade: .25;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--wall); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+body { margin: 0; position: fixed; inset: 0; overflow: hidden; background: #141515; color: #fff; font: 16px/1.45 system-ui, sans-serif; }
 [hidden] { display: none !important; }
-button { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--field); min-height: 44px; padding: 0 16px; touch-action: manipulation; }
-button:disabled { opacity: .35; }
-button.plain { border: 0; background: none; color: var(--accent); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-a { color: var(--accent); }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; min-width: 44px; min-height: 44px; touch-action: manipulation; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#feed:focus-visible { outline: none; }
+a { color: inherit; }
 
-/* home */
-#home { padding: calc(var(--top) + 14px) calc(var(--right) + 16px) calc(var(--bottom) + 32px) calc(var(--left) + 16px); }
-#home h1 { font: 500 30px/1.15 var(--serif); margin: 0 0 14px; text-wrap: balance; }
-#tabs { display: flex; gap: 8px; margin-bottom: 18px; }
-#tabs button { flex: 1; }
-#tabs button[aria-pressed=true] { background: var(--accent); border-color: var(--accent);
-  color: var(--on-accent); font-weight: 600; }
+/* the feed: one work fills each screen */
+#feed { position: absolute; inset: 0; overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain;
+  scrollbar-width: none; touch-action: pan-y; }
+#feed::-webkit-scrollbar { display: none; }
+.slide { position: relative; height: 100%; overflow: hidden; contain: strict; scroll-snap-align: start; scroll-snap-stop: always;
+  background: #141515; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 42%; }
+.caption { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
+  padding: 70px calc(var(--right) + 84px) calc(var(--bottom) + 22px) calc(var(--left) + 18px);
+  background: linear-gradient(transparent, #0009); text-shadow: 0 1px 3px #000a; }
+.caption b, .caption span { pointer-events: auto; }
+.caption b { font: 500 20px/1.2 var(--serif); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.caption span { display: block; font-size: 14px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#tabs { position: absolute; top: calc(var(--top) + 2px); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+#tabs button { pointer-events: auto; padding: 0 12px; opacity: .75; text-shadow: 0 1px 4px #000c; }
+#tabs button[aria-pressed=true] { opacity: 1; font-weight: 600; text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 2px; }
+#rail { position: absolute; right: calc(var(--right) + 14px); bottom: calc(var(--bottom) + 20px); display: grid; gap: 14px; }
+#rail button { width: 52px; height: 52px; border-radius: 50%; background: #0007; display: grid; place-items: center; }
+svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; display: block; }
+#fav[aria-pressed=true] { color: #ffd45e; }
+#fav[aria-pressed=true] svg { fill: currentColor; }
+.caption, #tabs, #rail { transition: opacity .2s; }
+.bare .caption, .bare #tabs, .bare #rail, .slide.reading .caption, #tabs.reading, #rail.reading { opacity: 0; visibility: hidden; }
+/* the grid */
+#wall { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: #141515;
+  padding: calc(var(--top) + 62px) calc(var(--right) + 16px) calc(var(--bottom) + 32px) calc(var(--left) + 16px); }
+#wall h1 { font: 500 30px/1.15 var(--serif); margin: 0 0 14px; text-wrap: balance; }
+#which { display: flex; gap: 8px; margin-bottom: 18px; }
+#which button, #foot button { flex: 1; border: 1px solid #4a504d; border-radius: 8px; }
+#which button[aria-pressed=true] { background: #eceeec; border-color: #eceeec; color: #141515; font-weight: 600; }
 #grid { position: relative; }
-.work { position: absolute; border: 0; background: none; padding: 0; border-radius: 0; text-align: left;
-  display: block; }
-.work img { display: block; width: 100%; background: var(--line); }
+.work { position: absolute; text-align: left; }
+.work img { display: block; width: 100%; object-fit: cover; background: #2a2e2d; }
 .work .t, .work .a { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .work .t { font: 15px/1.25 var(--serif); margin-top: 7px; -webkit-line-clamp: 2; max-height: 38px; }
-.work .a { font-size: 13px; line-height: 18px; color: var(--soft); -webkit-line-clamp: 1; height: 18px; }
-#foot { margin-top: 24px; text-align: center; color: var(--soft); font-size: 14px; }
-#foot button { width: 100%; font-size: 16px; }
+.work .a { font-size: 13px; line-height: 18px; color: #a2aaa6; -webkit-line-clamp: 1; height: 18px; }
+#foot { margin-top: 24px; text-align: center; }
+#foot button { width: 100%; }
+#foot p { margin: 12px auto; max-width: 34em; color: #a2aaa6; font-size: 14px; }
 #foot textarea { width: 100%; height: 130px; font: 13px/1.4 ui-monospace, monospace; margin-top: 10px; }
-#foot p { margin: 12px auto; max-width: 34em; }
+.grid #rail { display: none; }
+.grid #tabs { top: 0; padding-top: calc(var(--top) + 2px); padding-bottom: 6px; background: #141515; }
+#empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 40px; pointer-events: none; }
+#empty button { pointer-events: auto; border: 1px solid #4a504d; border-radius: 8px; }
 
-/* one work */
-#one { position: fixed; inset: 0; z-index: 1; background: var(--panel); overflow-y: auto;
-  overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; }
-#nav { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; background: var(--panel);
-  padding: var(--top) calc(var(--right) + 4px) 0 calc(var(--left) + 4px); border-bottom: 1px solid var(--line); }
-#nav button { min-width: 48px; padding: 0 12px; }
-#nav #back { margin-right: auto; }
-#fav { font-size: 24px; line-height: 1; }
-#frame { display: grid; place-items: center; width: 100%; padding: 0; border: 0; border-radius: 0;
-  background: var(--stage); touch-action: pan-y; }
-#frame img { display: block; max-width: 100%; max-height: 68vh; max-height: 68svh; background: var(--line);
-  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-#words { max-width: 40em; margin: 0 auto;
-  padding: 20px calc(var(--right) + 20px) calc(var(--bottom) + 40px) calc(var(--left) + 20px); }
-#words h1 { font: 500 26px/1.2 var(--serif); margin: 0 0 6px; text-wrap: balance; overflow-wrap: anywhere; }
-#date { color: var(--soft); }
-section { margin-top: 24px; }
-section h2 { font: 600 14px/1.4 system-ui, sans-serif; margin: 0 0 8px; }
+/* the text: clear at the top, and its shade travels with it over the picture. It waits below the
+   screen, already drawn, so opening it only has to move it. */
+#read { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  will-change: transform; transform: translateY(53%); pointer-events: none; outline: none;
+  transition: transform .42s cubic-bezier(.32, .72, 0, 1); }
+#read.reading { pointer-events: auto; }
+#read::before { content: ''; display: block; height: 48%; }
+#words { min-height: 52%; padding: 80px calc(var(--right) + 22px) calc(var(--bottom) + 48px) calc(var(--left) + 22px);
+  background: linear-gradient(transparent, rgb(0 0 0 / var(--shade)) 90px); text-shadow: 0 0 2px #000, 0 0 5px #000c; }
+#words > * { max-width: 38em; margin-left: auto; margin-right: auto; }
+#words h1 { font: 500 26px/1.2 var(--serif); margin-top: 0; margin-bottom: 6px; text-wrap: balance; overflow-wrap: anywhere; }
+section { margin-top: 26px; }
+.slide { margin: 0; }
+section > h2 { font: 600 14px/1.4 system-ui, sans-serif; margin: 0 0 8px; }
 .prose { font: 18px/1.6 var(--serif); overflow-wrap: anywhere; }
 .prose p, .prose ul, .prose ol { margin: 0 0 14px; }
 .prose h2 { font: 600 18px/1.4 var(--serif); margin: 20px 0 6px; }
 .prose ul, .prose ol { padding-left: 22px; }
-.note { color: var(--soft); font-size: 14px; margin: 0; }
-#dutch { padding: 0; }
+.swap { text-decoration: underline; text-underline-offset: 4px; text-shadow: inherit; }
+.note { font-size: 14px; margin: 0; }
 dl { margin: 0; display: grid; grid-template-columns: 76px 1fr; gap: 8px 12px; font-size: 15px; }
-dt { color: var(--soft); }
 dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-
-/* the next work, waiting beside this one during a swipe */
-#page { background: var(--panel); }
-.beside { position: absolute; left: 0; width: 100%; overflow: hidden; }
+#bar { position: absolute; top: calc(var(--top) + 4px); right: calc(var(--right) + 12px); display: flex; gap: 10px;
+  opacity: 0; visibility: hidden; transition: opacity .2s; }
+#bar.reading { opacity: 1; visibility: visible; }
+#bar button { background: #1c1d1d; border-radius: 22px; height: 44px; }
+#bar button { display: grid; place-items: center; }
 
 /* zoom */
 #viewer { position: fixed; inset: 0; z-index: 2; background: #101111; overflow: hidden; touch-action: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #viewer img { position: absolute; max-width: none; pointer-events: none; }
-#viewer button { position: absolute; z-index: 1; top: calc(var(--top) + 10px); right: calc(var(--right) + 12px);
-  width: 44px; padding: 0; border: 0; border-radius: 50%; background: #000a; color: #fff; font-size: 24px; }
+#viewer button { position: absolute; z-index: 1; top: calc(var(--top) + 4px); right: calc(var(--right) + 12px);
+  display: grid; place-items: center; border-radius: 50%; background: #000a; }
 #status { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--bottom) + 16px); transform: translateX(-50%);
-  background: #000b; color: #fff; font-size: 14px; padding: 4px 12px; border-radius: 8px; white-space: nowrap; }
+  background: #000b; font-size: 14px; padding: 4px 12px; border-radius: 8px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; transition-delay: 0s !important; } }
 </style>
 </head>
 <body>
-<main id="home">
-  <h1 id="day">Art Explorer</h1>
-  <div id="tabs">
-    <button id="today" aria-pressed="true">Today</button>
-    <button id="favs" aria-pressed="false">Favorites</button>
+<main id="feed" tabindex="-1"></main>
+<div id="empty" hidden></div>
+<div id="wall" hidden>
+  <h1 id="day"></h1>
+  <div id="which">
+    <button id="gridToday">Today</button>
+    <button id="gridFavs">Favorites</button>
   </div>
   <div id="grid"></div>
   <div id="foot"></div>
-</main>
+</div>
+<nav id="tabs" hidden>
+  <button id="today" aria-pressed="true">Today</button>
+  <button id="favs" aria-pressed="false">Favorites</button>
+  <button id="gridTab" aria-pressed="false">Grid</button>
+</nav>
+<div id="rail" hidden>
+  <button id="fav" aria-label="Favorite"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg></button>
+  <button id="about" aria-label="Read about this work"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 10h14M5 14h14M5 18h8"/></svg></button>
+</div>
 
-<div id="one" hidden>
-  <nav id="nav">
-    <button class="plain" id="back">Back</button>
-    <button class="plain" id="fav"></button>
-    <button class="plain" id="prev" aria-label="Previous work">←</button>
-    <button class="plain" id="next" aria-label="Next work">→</button>
-  </nav>
-  <div id="page">
-    <button id="frame" aria-label="Zoom in"><img id="pic" alt="" draggable="false"></button>
-    <div id="words">
-      <h1 id="title"></h1>
-      <div id="artist"></div>
-      <div id="date"></div>
-      <section id="museum"><h2>From the museum</h2><div class="prose" id="text"></div><button class="plain" id="dutch"></button></section>
-      <section id="picture"><h2>The museum’s description of the picture</h2><div class="prose" id="alt"></div></section>
-      <section><dl id="facts"></dl></section>
-      <section><a id="link" target="_blank" rel="noopener"></a></section>
-      <section id="claude"><h2>From Claude</h2><div class="prose" id="story"></div><p class="note">Written by Claude. It can make mistakes.</p></section>
-    </div>
-  </div>
+<div id="read" role="dialog" aria-modal="true" tabindex="-1" inert aria-label="About this work"><div id="words"></div></div>
+<div id="bar">
+  <button id="done" aria-label="Close text"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
 <div id="viewer" role="dialog" aria-label="Zoomed picture" hidden>
   <div id="layer"></div>
   <div id="status" role="status" hidden></div>
-  <button id="shut" aria-label="Close zoom">×</button>
+  <button id="shut" aria-label="Close zoom"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
 <script>
 'use strict';
-const PER_DAY = 50;
+const PER_DAY = 50, HIGH = .42;  // pictures sit a little above the middle, leaving room for the caption
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const thumb = w => `t/${w.u}.jpg`, picture = w => `p/${w.u}.jpg`;
+const stored = (key, otherwise) => { try { return JSON.parse(localStorage.getItem(key)) ?? otherwise; } catch { return otherwise; } };
+const store = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+const feed = $('feed');
 
-let all = [], works = new Map(), list = [], tab = 'today', extra = 0, day = null, current = null;
+let all = [], works = new Map(), list = [], tab = 'today', day = null, at = 0, current = null;
+const places = {};  // where each tab was left
 
 /* ---------- today's works ---------- */
 const today = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
@@ -163,62 +176,218 @@ function picks(d) {
   const days = Math.max(1, Math.floor(all.length / PER_DAY)), at = d % days * PER_DAY;
   return shuffled('round ' + Math.floor(d / days)).slice(at, at + PER_DAY);
 }
-function more(d) {
-  const had = new Set(picks(d));
-  return shuffled('more ' + d).filter(w => !had.has(w));
+function everything(d) {  // today's works, then the rest of the collection
+  const first = picks(d), had = new Set(first);
+  return [...first, ...shuffled('more ' + d).filter(w => !had.has(w))];
 }
 
 /* ---------- favorites: those from the Mac, plus changes made here ---------- */
-let changes = {};
-try { changes = JSON.parse(localStorage.getItem('favorites')) || {}; } catch {}
+const changes = stored('favorites', {});
 const isFav = w => changes[w.id] ?? !!w.fav;
 function setFav(w, on) {
   if (on === !!w.fav) delete changes[w.id]; else changes[w.id] = on;
-  try { localStorage.setItem('favorites', JSON.stringify(changes)); } catch {}
+  store('favorites', changes);
 }
 
-/* ---------- the wall ---------- */
+/* ---------- the feed ---------- */
 function draw() {
-  const base = tab === 'favs' ? all.filter(isFav) : [...picks(day), ...more(day).slice(0, extra)];
-  list = base;
-  $('day').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-  $('today').ariaPressed = tab === 'today';
-  $('favs').ariaPressed = tab === 'favs';
-  const old = new Map([...$('grid').children].map(e => [e.dataset.u, e]));
-  $('grid').replaceChildren(...list.map(w => old.get(w.u) || card(w)));
-  arrange();
-  foot();
+  list = tab === 'favs' ? all.filter(isFav) : everything(day);
+  mark();
+  $('empty').hidden = !!list.length;
+  $('empty').textContent = 'No favorites yet. Tap the star on a work to keep it here.';
+  $('rail').hidden = !list.length;
+  $('tabs').hidden = false;
+  at = Math.max(0, list.findIndex(w => w.u === places[tab]));
+  feed.replaceChildren();
+  extend();
+  feed.scrollTop = at * feed.clientHeight;
+  arrive();
+}
+// The feed grows as it is read: with all 2,000 works in place, every change to one of them stutters.
+function extend() {
+  const have = feed.children.length;
+  if (have < at + 20) feed.append(...list.slice(have, at + 80).map(() => make('section', { className: 'slide' })));
+}
+function arrive() {
+  extend();
+  const w = list[at];
+  current = w?.u ?? null;
+  // Only the nearest few works hold pictures, so memory stays small however far you scroll.
+  [...feed.children].forEach((e, i) => {
+    const near = i >= at - 2 && i <= at + 3;
+    if (near && !e.firstChild) fill(e, list[i]);
+    else if (!near && e.firstChild) e.replaceChildren();
+  });
+  if (!w) return;
+  clearTimeout(preparing);
+  preparing = setTimeout(prepare, 200);  // once the swipe has settled
+  places[tab] = w.u;
+  $('fav').ariaPressed = isFav(w);
+  if (tab === 'today') store('place', { day, u: w.u });
+}
+function fill(e, w) {
+  const img = retrying(make('img', { alt: w.alt || w.title, draggable: false, decoding: 'async' }));
+  img.onload = () => { img.onload = null; e.style.background = tone(img, w); };
+  img.src = thumb(w);
+  sharpenUp(e, img, w);
+  e.replaceChildren(img, make('div', { className: 'caption' }, make('b', { textContent: w.title }),
+    make('span', { textContent: [w.artist || 'Unknown artist', w.date].filter(Boolean).join(', ') })));
+}
+// Show the thumbnail at once, and swap in the picture when it is ready to draw.
+async function sharpenUp(e, img, w) {
+  for (let tries = 0; tries < 5; tries++) {
+    const sharp = Object.assign(new Image(), { src: picture(w) });
+    try { await sharp.decode(); } catch {
+      await new Promise(done => setTimeout(done, 2000 * 2 ** tries));
+      if (img.isConnected) continue;
+      return;
+    }
+    if (!img.isConnected) return;
+    if (img.onload) { img.onload = null; e.style.background = tone(sharp, w); }
+    img.onerror = null;
+    img.src = sharp.src;
+    return;
+  }
 }
 function retrying(img) {  // a weak signal can drop a few of many pictures
   let tries = 0;
   img.onerror = () => { if (tries++ < 4) setTimeout(() => { img.src = img.src; }, 1000 * 2 ** tries); };
   return img;
 }
-function card(w) {
-  const e = make('button', { className: 'work', onclick: () => { location.hash = w.u; } },
-    retrying(make('img', { src: thumb(w), alt: '', loading: 'lazy', decoding: 'async' })),
-    make('span', { className: 't', textContent: w.title }),
-    make('span', { className: 'a', textContent: w.artist || 'Unknown artist' }));
-  e.dataset.u = w.u;
-  return e;
+function tone(img, w) {  // the picture's average color, made dark, so the space around it belongs to it
+  const c = make('canvas', { width: 8, height: 8 }).getContext('2d');
+  c.drawImage(img, 0, 0, 8, 8);
+  const d = c.getImageData(0, 0, 8, 8).data, sum = [0, 0, 0];
+  for (let i = 0; i < d.length; i++) if (i % 4 < 3) sum[i % 4] += d[i];
+  shades.set(w.u, shadeFor(d));
+  if (w.u === current) setShade();
+  const top = Math.max(...sum, 1);
+  return `rgb(${sum.map(s => Math.round(s / top * 40)).join(' ')})`;
 }
-function arrange() {
-  const width = $('grid').clientWidth, gap = 14, n = Math.max(2, Math.floor(width / 200));
-  const cw = (width - gap * (n - 1)) / n, ends = Array(n).fill(0);
-  [...$('grid').children].forEach((e, i) => {
-    const w = list[i], c = ends.indexOf(Math.min(...ends)), h = Math.min(cw * w.h / w.w, cw * 2.2);
-    e.style.cssText = `left:${c * (cw + gap)}px;top:${ends[c]}px;width:${cw}px`;
-    e.firstChild.style.cssText = `height:${h}px;object-fit:cover`;
-    ends[c] += h + 63 + 18;
-  });
-  $('grid').style.height = Math.max(...ends) + 'px';
+// The text's shade is 25% on most pictures, and more on pale ones: enough for white text to stand
+// out 3.5 to 1 against the lighter parts of the picture.
+const shades = new Map(), SHADE = .25;
+function shadeFor(d) {
+  const linear = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, light = [];
+  for (let i = 0; i < d.length; i += 4) light.push(.2126 * linear(d[i]) + .7152 * linear(d[i + 1]) + .0722 * linear(d[i + 2]));
+  const pale = light.sort((a, b) => a - b)[Math.floor(light.length * .8)];
+  const gray = 1.055 * pale ** (1 / 2.4) - .055;
+  return Math.max(SHADE, 1 - .537 / Math.max(gray, .1));
+}
+const setShade = () => $('words').style.setProperty('--shade', shades.get(current) ?? SHADE);
+feed.addEventListener('scroll', () => {
+  const now = Math.min(list.length - 1, Math.max(0, Math.round(feed.scrollTop / feed.clientHeight)));
+  if (list.length && now !== at) { at = now; arrive(); }
+}, { passive: true });
+function step(by) { feed.scrollTo({ top: (at + by) * feed.clientHeight, behavior: 'smooth' }); }
+
+/* a tap on the title opens the text; on the picture, one tap clears the screen and two zoom in */
+let tapped = 0, closed = 0;
+feed.addEventListener('click', e => {
+  if (!current || Date.now() - closed < 400) return;
+  if (e.target.closest('.caption')) { clearTimeout(tapped); tapped = 0; return read(); }
+  if (tapped) { clearTimeout(tapped); tapped = 0; return zoomIn(); }
+  tapped = setTimeout(() => { tapped = 0; document.body.classList.toggle('bare'); }, 260);
+});
+const zoomIn = () => { if (current && !reading()) openViewer(); };
+
+/* ---------- the text ---------- */
+const reading = () => $('read').classList.contains('reading');
+const setReading = on => { for (const e of [$('read'), $('bar'), $('tabs'), $('rail'), feed.children[at]]) e.classList.toggle('reading', on); };
+let prepared = null, preparing = 0, resting = 0;
+function prepare() {  // fill in the text ahead of time, so opening it is instant
+  if (prepared === current || reading()) return;
+  prepared = current;
+  setShade();
+  const w = works.get(current);
+  const part = (title, ...kids) => make('section', {}, ...(title ? [make('h2', { textContent: title })] : []), ...kids);
+  const prose = text => make('div', { className: 'prose', innerHTML: markdown(text) });
+  const facts = [['Museum', w.museum], ['Culture', w.culture === w.artist ? '' : w.culture], ['Medium', w.medium],
+    ['Size', w.dims?.trim()], ['Type', w.type], ['Credit', w.credit], ['Number', w.num]].filter(f => f[1]);
+  $('words').replaceChildren(...[
+    make('h1', { textContent: w.title }),
+    make('div', { textContent: [w.artist || 'Unknown artist', w.date || 'Undated'].join(', ') }),
+    part('', make('dl', {}, ...facts.flatMap(([k, v]) => [make('dt', { textContent: k }), make('dd', { textContent: v })]))),
+    (w.text || w.fact) && part('From the museum', ...museumText(w)),
+    w.alt && part('The museum’s description of the picture', prose(w.alt)),
+    w.story && part('From Claude', prose(w.story), make('p', { className: 'note', textContent: 'Written by Claude. It can make mistakes.' })),
+    w.url && part('', make('a', { href: w.url, target: '_blank', rel: 'noopener', textContent: `View at ${w.site}` })),
+  ].filter(Boolean));
+  $('read').scrollTop = 0;
+}
+function museumText(w) {
+  const text = make('div', { className: 'prose' }), swap = make('button', { className: 'swap' });
+  const say = dutch => {
+    text.innerHTML = markdown([dutch ? w.dutch : w.text, w.fact && '**Did you know?** ' + w.fact].filter(Boolean).join('\n\n'));
+    text.lang = dutch ? 'nl' : 'en';
+    swap.textContent = dutch ? 'Show English' : 'Show Dutch';
+    swap.onclick = () => say(!dutch);
+  };
+  say(false);
+  return w.dutch ? [text, swap] : [text];
+}
+function read() {
+  if (!current) return;
+  clearTimeout(resting);
+  prepare();
+  $('read').inert = false;
+  $('read').style.transform = 'none';
+  setReading(true);
+  $('read').focus({ preventScroll: true });
+}
+function unread() {
+  if (!reading()) return;
+  const text = $('read');
+  setReading(false);
+  text.inert = true;
+  text.style.transform = `translateY(${Math.min(100, 53 + Math.max(0, text.scrollTop) / text.clientHeight * 100)}%)`;
+  closed = Date.now();
+  resting = setTimeout(() => {  // out of sight: back to the start for next time
+    text.style.transition = 'none';
+    text.scrollTop = 0;
+    text.style.transform = '';
+    text.offsetHeight;
+    text.style.transition = '';
+    prepare();
+  }, 450);
+}
+$('read').addEventListener('click', e => { if (!e.target.closest('a, button') && !String(getSelection())) unread(); });
+let pull = null;  // pulling down from the start of the text closes it
+$('read').addEventListener('touchstart', e => { pull = $('read').scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+$('read').addEventListener('touchend', e => { if (pull !== null && e.changedTouches[0].clientY - pull > 70) unread(); pull = null; });
+
+$('about').onclick = read;
+$('done').onclick = unread;
+$('fav').onclick = () => { const w = works.get(current); setFav(w, !isFav(w)); $('fav').ariaPressed = isFav(w); };
+for (const t of ['today', 'favs']) $(t).onclick = () => {
+  if (!gridded() && tab === t) return feed.scrollTo({ top: 0, behavior: 'smooth' });
+  hideGrid();
+  if (tab !== t || t === 'favs') { tab = t; draw(); }
+  mark();
+};
+
+/* ---------- the grid ---------- */
+let wall = 'today', extra = 0, shown = [], wallTop = { today: 0, favs: 0 }, wallWidth = 0;
+const gridded = () => document.body.classList.contains('grid');
+function mark() {
+  for (const [id, on] of [['today', !gridded() && tab === 'today'], ['favs', !gridded() && tab === 'favs'], ['gridTab', gridded()],
+    ['gridToday', wall === 'today'], ['gridFavs', wall === 'favs']]) $(id).ariaPressed = on;
+}
+function drawGrid() {
+  shown = wall === 'favs' ? all.filter(isFav) : everything(day).slice(0, PER_DAY + extra);
+  $('day').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const old = new Map([...$('grid').children].map(e => [e.dataset.u, e]));
+  $('grid').replaceChildren(...shown.map(w => old.get(w.u) || card(w)));
+  foot();
+  arrange();
+  mark();
 }
 function foot() {
   const kids = [];
-  if (tab === 'today') {
-    if (list.length < all.length) kids.push(make('button', { textContent: `Show ${PER_DAY} more`, onclick: () => { extra += PER_DAY; draw(); } }));
+  if (wall === 'today') {
+    if (shown.length < all.length) kids.push(make('button', { textContent: `Show ${PER_DAY} more`, onclick: () => { extra += PER_DAY; drawGrid(); } }));
   } else {
-    if (!list.length) kids.push(make('p', { textContent: 'No favorites yet. Open a work and tap the star to keep it here.' }));
+    if (!shown.length) kids.push(make('p', { textContent: 'No favorites yet. Tap the star on a work to keep it here.' }));
     if (Object.keys(changes).length) kids.push(
       make('button', { textContent: 'Copy changes for the Mac', onclick: copy }),
       make('p', { id: 'copied', textContent: 'Favorites you change here stay on this phone until you copy them to the Mac.' }));
@@ -237,189 +406,55 @@ async function copy() {
     $('copied').after(make('textarea', { value: text, readOnly: true, ariaLabel: 'Favorites to copy' }));
   }
 }
-
-/* ---------- one work. The address says what is open: #work or #work/zoom ---------- */
-function route() {
-  const [u, zoomed] = location.hash.slice(1).split('/');
-  if (works.has(u)) { if (u !== current) open(works.get(u)); } else close();
-  if (current && zoomed) openViewer(); else closeViewer();
+function card(w) {
+  const e = make('button', { className: 'work', onclick: () => visit(w) },
+    retrying(make('img', { src: thumb(w), alt: '', loading: 'lazy', decoding: 'async' })),
+    make('span', { className: 't', textContent: w.title }),
+    make('span', { className: 'a', textContent: w.artist || 'Unknown artist' }));
+  e.dataset.u = w.u;
+  return e;
 }
-const blank = $('page').cloneNode(true);
-let nearby = [];  // the pictures either side of this one, already loaded for a swipe
-function fill(page, w) {
-  const $ = id => page.querySelector('#' + id), img = $('pic');  // two pages exist during a swipe
-  img.width = w.w; img.height = w.h;
-  img.style.cssText = `width:min(100%, 68svh * ${w.w / w.h}, ${w.w}px);height:auto;aspect-ratio:${w.w}/${w.h}`;
-  img.alt = w.alt || w.title;
-  // Show the thumbnail at once, at its final size, and swap in the picture when it arrives.
-  const src = picture(w), sharp = nearby.find(n => n.getAttribute('src') === src) || Object.assign(new Image(), { src });
-  if (sharp.complete && sharp.naturalWidth) img.src = sharp.src;
-  else { img.src = thumb(w); sharp.addEventListener('load', () => { img.src = sharp.src; }); }
-  $('title').textContent = w.title;
-  $('artist').textContent = w.artist || 'Unknown artist';
-  $('date').textContent = w.date || 'Undated';
-  $('claude').hidden = !w.story;
-  $('story').innerHTML = markdown(w.story || '');
-  $('museum').hidden = !w.text && !w.fact;
-  const say = dutch => {
-    $('text').innerHTML = markdown((dutch ? w.dutch : w.text) || '') + (w.fact ? markdown('**Did you know?** ' + w.fact) : '');
-    $('text').lang = dutch ? 'nl' : 'en';
-    $('dutch').textContent = dutch ? 'Show English' : 'Show Dutch';
-    $('dutch').onclick = () => say(!dutch);
-  };
-  say(false);
-  $('dutch').hidden = !w.dutch;
-  $('picture').hidden = !w.alt;
-  $('alt').textContent = w.alt || '';
-  $('facts').replaceChildren(...[['Museum', w.museum], ['Culture', w.culture === w.artist ? '' : w.culture],
-    ['Medium', w.medium], ['Size', w.dims?.trim()], ['Type', w.type], ['Credit', w.credit], ['Number', w.num]]
-    .filter(f => f[1]).flatMap(([k, v]) => [make('dt', { textContent: k }), make('dd', { textContent: v })]));
-  $('link').hidden = !w.url;
-  $('link').href = w.url || '';
-  $('link').textContent = `View at ${w.site}`;
-  return page;
+function arrange() {
+  const width = wallWidth = $('grid').clientWidth, gap = 14, n = Math.max(2, Math.floor(width / 200));
+  const cw = (width - gap * (n - 1)) / n, ends = Array(n).fill(0);
+  [...$('grid').children].forEach((e, i) => {
+    const w = shown[i], c = ends.indexOf(Math.min(...ends)), h = Math.min(cw * w.h / w.w, cw * 2.2);
+    e.style.cssText = `left:${c * (cw + gap)}px;top:${ends[c]}px;width:${cw}px`;
+    e.firstChild.style.height = h + 'px';
+    ends[c] += h + 63 + 18;
+  });
+  $('grid').style.height = Math.max(...ends) + 'px';
 }
-function open(w) {
-  slide?.drop();
-  document.body.style.overflow = 'hidden';
-  $('home').inert = true;
-  $('one').hidden = false;
-  $('page').replaceWith(fill(blank.cloneNode(true), w));
-  show(w);
+function showGrid() {
+  if (gridded()) return $('wall').scrollTo({ top: 0, behavior: 'smooth' });
+  document.body.classList.add('grid');
+  $('wall').hidden = false;
+  drawGrid();
+  $('wall').scrollTop = wallTop[wall];
+  // Bring the work just seen back into view, if swiping has moved past what was showing.
+  const e = wall === tab && $('grid').children[shown.findIndex(w => w.u === current)], r = e && e.getBoundingClientRect();
+  if (r && (r.bottom < 120 || r.top > innerHeight - 60)) $('wall').scrollTop += r.top - innerHeight / 3;
 }
-function show(w) {  // everything around the page
-  current = w.u;
-  document.title = w.title;
-  $('one').scrollTop = 0;
-  drawFav();
-  const at = list.indexOf(w);
-  $('prev').disabled = at <= 0;
-  $('next').disabled = at < 0 || at >= list.length - 1;
-  nearby = [list[at + 1], list[at - 1]].filter(n => at >= 0 && n).map(n => Object.assign(new Image(), { src: picture(n) }));
+function hideGrid() {
+  if (!gridded()) return;
+  wallTop[wall] = $('wall').scrollTop;
+  document.body.classList.remove('grid');
+  $('wall').hidden = true;
 }
-function close() {
-  if (!current) return;
-  const e = [...$('grid').children].find(e => e.dataset.u === current);
-  current = null;
-  document.title = 'Art Explorer';
-  document.body.style.overflow = '';
-  slide?.drop();
-  $('one').hidden = true;
-  $('home').inert = false;
-  $('pic').removeAttribute('src');
-  if (tab === 'favs') draw();
-  newDay();
-  if (e?.isConnected) {
-    const r = e.getBoundingClientRect();
-    if (r.bottom < 60 || r.top > innerHeight - 60) scrollBy(0, r.top - innerHeight / 3);
-    e.focus({ preventScroll: true });
-  }
+function visit(w) {  // open a work from the grid in the matching feed, ready to swipe on
+  hideGrid();
+  tab = wall;
+  places[tab] = w.u;
+  draw();
 }
-function drawFav() {
-  const on = isFav(works.get(current));
-  $('fav').textContent = on ? '★' : '☆';
-  $('fav').ariaPressed = on;
-  $('fav').ariaLabel = 'Favorite';
-}
-/* Moving to the next work: its page is placed beside this one and both slide together,
-   following the finger. When they stop, the new page simply takes the old one's place. */
-let slide = null;
-const neighbor = by => { const at = list.findIndex(w => w.u === current); return at < 0 ? undefined : list[at + by]; };
-function beginSlide(by) {
-  const w = neighbor(by), here = $('page'), one = $('one'), apart = one.clientWidth + 16;
-  const there = w && fill(blank.cloneNode(true), w), top = $('nav').offsetHeight;
-  if (there) {
-    there.className = 'beside';
-    there.style.top = one.scrollTop + top + 'px';
-    there.style.height = one.clientHeight - top + 'px';
-    here.after(there);
-  }
-  const pages = there ? [[here, 0], [there, by * apart]] : [[here, 0]];
-  let x = 0, moving = [];
-  const me = slide = {
-    by,
-    to(dx) {  // never past the neighbor, and only a little way if there is none
-      x = there ? (by > 0 ? Math.max(-apart, Math.min(0, dx)) : Math.min(apart, Math.max(0, dx))) : dx / 4;
-      for (const [p, at] of pages) p.style.transform = `translateX(${at + x}px)`;
-    },
-    end(go, speed = 0) {
-      const target = go && there ? -by * apart : 0, from = x;
-      const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0
-        : Math.min(320, Math.max(140, Math.abs(target - from) / Math.max(1.3, speed)));
-      me.done = () => { me.drop(); if (target) { here.replaceWith(there); there.className = ''; there.style.cssText = ''; arrive(w); } };
-      moving = pages.map(([p, at]) => p.animate([{ transform: `translateX(${at + from}px)` }, { transform: `translateX(${at + target}px)` }],
-        { duration: ms, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'forwards' }));
-      moving[0].onfinish = () => { if (slide === me) me.done(); };
-      setTimeout(moving[0].onfinish, ms + 150);  // in case the phone pauses the animation
-    },
-    drop() {  // put everything back at once
-      slide = null;
-      for (const m of moving) m.cancel();
-      here.style.transform = '';
-      there?.remove();
-    },
-  };
-  me.to(0);
-  return me;
-}
-function arrive(w) {
-  history.replaceState({ depth }, '', '#' + w.u);
-  show(w);
-}
-function step(by) {
-  slide?.done ? slide.done() : slide?.drop();
-  if (neighbor(by)) beginSlide(by).end(true);
-}
-// Going back in history keeps the phone's own back gesture in step with these buttons. A
-// work opened directly from its address has nothing behind it in this app.
-let depth = 0;
-addEventListener('hashchange', () => { depth = history.state?.depth ?? depth + 1; history.replaceState({ depth }, ''); route(); });
-function leave(to) { if (depth > 0) history.back(); else { history.replaceState({ depth: 0 }, '', to); route(); } }
-
-$('back').onclick = () => leave(location.pathname);
-$('prev').onclick = () => step(-1);
-$('next').onclick = () => step(1);
-$('fav').onclick = () => { const w = works.get(current); setFav(w, !isFav(w)); drawFav(); };
-$('today').onclick = () => { tab = 'today'; draw(); scrollTo(0, 0); };
-$('favs').onclick = () => { tab = 'favs'; draw(); scrollTo(0, 0); };
-
-/* swipe sideways for the next work; two fingers on the picture start zooming */
-let swipe = null, swiped = 0;
-$('one').addEventListener('pointerdown', e => {
-  if (!e.isPrimary) { if (swipe?.on) slide?.drop(); swipe = null; return; }
-  if (slide?.done) slide.done();  // a quick second swipe finishes the first
-  // The screen edge belongs to the phone's own back gesture.
-  swipe = e.pointerType === 'mouse' || e.clientX < 24 || e.target.closest('#nav') ? null : { x: e.clientX, y: e.clientY, last: e.clientX, at: e.timeStamp, speed: 0 };
-});
-$('one').addEventListener('pointermove', e => {
-  if (!swipe || !e.isPrimary) return;
-  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-  if (!swipe.on) {
-    if (Math.hypot(dx, dy) < 10) return;
-    if (Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }
-    swipe.on = true;
-    swipe.x = e.clientX;  // start from here, so the page does not jump to catch up
-  }
-  const moved = e.clientX - swipe.x, by = moved < 0 ? 1 : -1;
-  if (moved && slide?.by !== by) { slide?.drop(); beginSlide(by); }
-  slide?.to(moved);
-  const dt = Math.max(1, e.timeStamp - swipe.at);
-  swipe.speed = swipe.speed * .5 + (e.clientX - swipe.last) / dt * .5;
-  swipe.last = e.clientX;
-  swipe.at = e.timeStamp;
-});
-for (const type of ['pointerup', 'pointercancel']) $('one').addEventListener(type, e => {
-  if (!swipe || !e.isPrimary) return;
-  const { on, x, speed, last, at } = swipe;
-  swipe = null;
-  if (!on) return;
-  swiped = Date.now();
-  if (!slide) return;
-  const flick = e.timeStamp - at < 80 ? -speed * slide.by : 0, far = (x - last) * slide.by;
-  slide.end(type === 'pointerup' && flick > -.2 && (far > innerWidth * .35 || flick > .3 && far > 12), Math.abs(speed));
-});
-const zoomIn = () => { if (current && $('viewer').hidden) { slide?.drop(); location.hash = current + '/zoom'; } };
-$('one').addEventListener('click', e => { if (e.target.closest('#frame') && Date.now() - swiped > 400) zoomIn(); });
+$('gridTab').onclick = showGrid;
+for (const [id, t] of [['gridToday', 'today'], ['gridFavs', 'favs']]) $(id).onclick = () => {
+  if (wall === t) return;
+  wallTop[wall] = $('wall').scrollTop;
+  wall = t;
+  drawGrid();
+  $('wall').scrollTop = wallTop[wall];
+};
 
 /* ---------- zoom. Positions are screen points; `scale` is points per original pixel ---------- */
 const layer = $('layer'), viewer = $('viewer');
@@ -430,7 +465,7 @@ function openViewer() {
   if (v) return;
   const w = works.get(current), base = make('img', { src: picture(w), alt: w.alt || w.title });
   viewer.hidden = false;
-  $('one').inert = true;
+  feed.inert = true;
   layer.replaceChildren(base);
   v = { w, base, W: w.w, H: w.h, scale: 1, x: 0, y: 0, tiles: new Map() };
   fit();
@@ -442,7 +477,8 @@ function closeViewer() {
   clearTimeout(v.timer);
   layer.replaceChildren();
   viewer.hidden = true;
-  $('one').inert = false;
+  closed = Date.now();
+  feed.inert = false;
   $('status').hidden = true;
   fingers.clear();
   v = null;
@@ -451,10 +487,10 @@ const fitScale = () => Math.min(innerWidth / v.W, innerHeight / v.H);
 const maxScale = () => Math.max(1, fitScale() * 4);
 function fit() { v.scale = fitScale(); settle(); }
 function settle() {  // keep the picture on screen, centered when it is smaller than the screen
-  const keep = (at, size, room) => size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, at));
+  const keep = (at, size, room, share) => size <= room ? (room - size) * share : Math.min(0, Math.max(room - size, at));
   v.scale = Math.min(maxScale(), Math.max(fitScale(), v.scale));
-  v.x = keep(v.x, v.W * v.scale, innerWidth);
-  v.y = keep(v.y, v.H * v.scale, innerHeight);
+  v.x = keep(v.x, v.W * v.scale, innerWidth, .5);
+  v.y = keep(v.y, v.H * v.scale, innerHeight, HIGH);
   paint();
 }
 function zoomAt(scale, x, y) {
@@ -565,7 +601,7 @@ let grip = null, speed = null, tap = null, start = null;
 addEventListener('pointerdown', e => {
   if (e.isPrimary) fingers.clear();
   const zooming = !viewer.hidden;
-  if (zooming ? e.target.closest('button') : !e.target.closest('#frame')) return;
+  if (zooming ? e.target.closest('button') : !e.target.closest('#feed')) return;
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (!zooming && fingers.size === 2) zoomIn();
   cancelAnimationFrame(glide);
@@ -593,7 +629,7 @@ for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
   if (fingers.size) { grip = middle(); speed = null; return; }
   if (type === 'pointercancel' || !start) return settle();
   const dx = e.clientX - start.x, dy = e.clientY - start.y;
-  if (start.atFit && dy > 90 && dy > Math.abs(dx) * 1.5) return leave('#' + current);  // pull down to close
+  if (start.atFit && dy > 90 && dy > Math.abs(dx) * 1.5) return closeViewer();  // pull down to close
   if (Math.hypot(dx, dy) < 10 && Date.now() - start.at < 300) {
     if (tap && Date.now() - tap.at < 320 && Math.hypot(tap.x - e.clientX, tap.y - e.clientY) < 40) {
       tap = null;
@@ -618,20 +654,19 @@ function coast({ x, y }) {
   };
   glide = requestAnimationFrame(go);
 }
-$('shut').onclick = () => leave('#' + current);
+$('shut').onclick = () => closeViewer();
 viewer.addEventListener('wheel', e => { e.preventDefault(); zoomAt(v.scale * Math.exp(-e.deltaY / 300), e.clientX, e.clientY); settle(); }, { passive: false });
-for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => { if (current) e.preventDefault(); }, { passive: false });
+for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => { e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => {
-  if (!current) return;
-  if (e.key === 'Escape') v ? leave('#' + current) : leave(location.pathname);
-  else if (!v && e.key === 'ArrowLeft') step(-1);
-  else if (!v && e.key === 'ArrowRight') step(1);
+  if (e.key === 'Escape') v ? closeViewer() : unread();
+  else if (v || reading() || gridded()) return;
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); }
 });
-let width = 0;
-addEventListener('resize', () => {
-  if (v) { const whole = v.scale <= v.wasFit * 1.01; whole ? fit() : settle(); }
-  if (innerWidth !== width) { width = innerWidth; arrange(); }
-});
+new ResizeObserver(() => {
+  if (v) v.scale <= v.wasFit * 1.01 ? fit() : settle();
+  feed.scrollTop = at * feed.clientHeight;
+  if (gridded() && $('grid').clientWidth !== wallWidth) arrange();
+}).observe(feed);
 
 /* A small, safe subset of Markdown, as in the Mac app: everything is escaped first. */
 function markdown(src) {
@@ -663,11 +698,17 @@ async function save() {  // today's works and the favorites, dropping everything
   } catch {}  // no connection or no room: the next visit carries on from here
 }
 function newDay() {
-  if (day === today() || current) return;
+  if (day === today()) return;
+  if (v) closeViewer();
+  unread();
   day = today();
-  extra = 0;
+  const last = stored('place', {});
+  tab = 'today';
+  places.today = last.day === day ? last.u : null;  // carry on from the same work after a restart
   draw();
-  scrollTo(0, 0);
+  extra = 0;
+  wallTop = { today: 0, favs: 0 };
+  if (gridded()) drawGrid();
   save();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && all.length) newDay(); });
@@ -678,17 +719,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && al
     if (!r.ok) throw Error(r.status);
     all = (await r.json()).works;
   } catch {
-    $('foot').replaceChildren(make('p', { textContent: 'The collection could not be loaded. Check your connection.' }),
+    $('empty').hidden = false;
+    $('empty').replaceChildren(make('p', { textContent: 'The collection could not be loaded. Check your connection.' }),
       make('button', { textContent: 'Try again', onclick: () => location.reload() }));
     return;
   }
   works = new Map(all.map(w => [w.u, w]));
-  width = innerWidth;
   navigator.serviceWorker?.register('sw.js').catch(() => {});
-  depth = history.state?.depth ?? 0;
-  history.replaceState({ depth }, '');
   newDay();
-  route();
 })();
 </script>
 </body>
