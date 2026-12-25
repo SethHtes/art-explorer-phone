@@ -81,7 +81,8 @@ svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width:
    screen, already drawn, so opening it only has to move it. */
 #read { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
   will-change: transform; transform: translateY(53%); pointer-events: none; outline: none;
-  transition: transform .42s cubic-bezier(.32, .72, 0, 1); }
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;  /* holding shows the picture instead */
+  transition: transform .42s cubic-bezier(.32, .72, 0, 1), opacity .15s; }
 #read.reading { pointer-events: auto; }
 #read::before { content: ''; display: block; height: 48%; }
 #words { min-height: 52%; padding: 80px calc(var(--right) + 22px) calc(var(--bottom) + 48px) calc(var(--left) + 22px);
@@ -102,6 +103,7 @@ dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 #bar { position: absolute; top: calc(var(--top) + 4px); right: calc(var(--right) + 12px); display: flex; gap: 10px;
   opacity: 0; visibility: hidden; transition: opacity .2s; }
 #bar.reading { opacity: 1; visibility: visible; }
+#read.peek, #bar.peek { opacity: 0; }
 #bar button { background: #1c1d1d; border-radius: 22px; height: 44px; }
 #bar button { display: grid; place-items: center; }
 
@@ -337,6 +339,7 @@ function read() {
 }
 function unread() {
   if (!reading()) return;
+  release();
   const text = $('read');
   setReading(false);
   text.inert = true;
@@ -351,10 +354,37 @@ function unread() {
     prepare();
   }, 450);
 }
-$('read').addEventListener('click', e => { if (!e.target.closest('a, button') && !String(getSelection())) unread(); });
+$('read').addEventListener('click', e => { if (!e.target.closest('a, button')) unread(); });
 let pull = null;  // pulling down from the start of the text closes it
 $('read').addEventListener('touchstart', e => { pull = $('read').scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
 $('read').addEventListener('touchend', e => { if (pull !== null && e.changedTouches[0].clientY - pull > 70) unread(); pull = null; });
+
+// Holding a finger on the text hides it, showing the picture, until the finger lifts. The text stays
+// where it is, only transparent, and cannot scroll meanwhile, so it comes back at the same place.
+let hold = null, holding = 0, peeked = 0;
+const peeking = () => $('read').classList.contains('peek');
+const setPeek = on => { for (const e of [$('read'), $('bar')]) e.classList.toggle('peek', on); };
+function release() {
+  clearTimeout(holding);
+  hold = null;
+  if (peeking()) { setPeek(false); peeked = Date.now(); }
+}
+$('read').addEventListener('pointerdown', e => {
+  if (peeking()) return;  // another finger
+  release();
+  if (!e.isPrimary || e.button || !reading()) return;
+  hold = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  holding = setTimeout(() => { pull = null; setPeek(true); }, 280);
+});
+addEventListener('pointermove', e => {
+  if (hold?.id === e.pointerId && !peeking() && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) release();
+});
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (hold?.id === e.pointerId) release(); });
+$('read').addEventListener('touchmove', e => { if (peeking() && e.cancelable) e.preventDefault(); }, { passive: false });
+$('read').addEventListener('contextmenu', e => { if (peeking()) e.preventDefault(); });
+$('read').addEventListener('click', e => {  // lifting the finger is not a tap
+  if (Date.now() - peeked < 400) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 
 $('about').onclick = read;
 $('done').onclick = unread;
