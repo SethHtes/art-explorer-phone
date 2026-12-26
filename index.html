@@ -79,7 +79,7 @@ svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width:
 
 /* the text: clear at the top, and its shade travels with it over the picture. It waits below the
    screen, already drawn, so opening it only has to move it. */
-#read { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+#read { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y;
   will-change: transform; transform: translateY(53%); pointer-events: none; outline: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;  /* holding shows the picture instead */
   transition: transform .42s cubic-bezier(.32, .72, 0, 1), opacity .15s; }
@@ -104,6 +104,7 @@ dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
   opacity: 0; visibility: hidden; transition: opacity .2s; }
 #bar.reading { opacity: 1; visibility: visible; }
 #read.peek, #bar.peek { opacity: 0; }
+#read, #bar { z-index: 3; }  /* over a zoomed picture */
 #bar button { background: #1c1d1d; border-radius: 22px; height: 44px; }
 #bar button { display: grid; place-items: center; }
 
@@ -111,6 +112,7 @@ dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 #viewer { position: fixed; inset: 0; z-index: 2; background: #101111; overflow: hidden; touch-action: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #viewer img { position: absolute; max-width: none; pointer-events: none; }
+#viewer.reading button, #viewer.reading #status { display: none; }
 #viewer button { position: absolute; z-index: 1; top: calc(var(--top) + 4px); right: calc(var(--right) + 12px);
   display: grid; place-items: center; border-radius: 50%; background: #000a; }
 #status { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--bottom) + 16px); transform: translateX(-50%);
@@ -291,11 +293,11 @@ feed.addEventListener('click', e => {
   if (tapped) { clearTimeout(tapped); tapped = 0; return zoomIn(); }
   tapped = setTimeout(() => { tapped = 0; document.body.classList.toggle('bare'); }, 260);
 });
-const zoomIn = () => { if (current && !reading()) openViewer(); };
+const zoomIn = () => { if (current) openViewer(); };
 
 /* ---------- the text ---------- */
 const reading = () => $('read').classList.contains('reading');
-const setReading = on => { for (const e of [$('read'), $('bar'), $('tabs'), $('rail'), feed.children[at]]) e.classList.toggle('reading', on); };
+const setReading = on => { for (const e of [$('read'), $('bar'), $('tabs'), $('rail'), $('viewer'), feed.children[at]]) e.classList.toggle('reading', on); };
 let prepared = null, preparing = 0, resting = 0;
 function prepare() {  // fill in the text ahead of time, so opening it is instant
   if (prepared === current || reading()) return;
@@ -343,6 +345,7 @@ function unread() {
   const text = $('read');
   setReading(false);
   text.inert = true;
+  if (v) $('shut').focus({ preventScroll: true });  // a zoomed picture stays, now on its own
   text.style.transform = `translateY(${Math.min(100, 53 + Math.max(0, text.scrollTop) / text.clientHeight * 100)}%)`;
   closed = Date.now();
   resting = setTimeout(() => {  // out of sight: back to the start for next time
@@ -370,7 +373,7 @@ function release() {
   if (peeking()) { setPeek(false); peeked = Date.now(); }
 }
 $('read').addEventListener('pointerdown', e => {
-  if (peeking()) return;  // another finger
+  if (peeking() && !e.isPrimary) return;  // another finger
   release();
   if (!e.isPrimary || e.button || !reading()) return;
   hold = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -495,11 +498,12 @@ function openViewer() {
   if (v) return;
   const w = works.get(current), base = make('img', { src: picture(w), alt: w.alt || w.title });
   viewer.hidden = false;
+  viewer.style.background = reading() ? feed.children[at].style.background : '';  // no flicker behind the text
   feed.inert = true;
   layer.replaceChildren(base);
   v = { w, base, W: w.w, H: w.h, scale: 1, x: 0, y: 0, tiles: new Map() };
   fit();
-  $('shut').focus({ preventScroll: true });
+  if (!reading()) $('shut').focus({ preventScroll: true });
 }
 function closeViewer() {
   if (!v) return;
@@ -625,14 +629,15 @@ function tidy() {  // keep the blurrier tiles underneath until the sharp ones ha
   for (const [k, t] of v.tiles) if (!v.want.has(k)) { t.img.remove(); v.tiles.delete(k); }
 }
 
-/* fingers are followed on the whole window, so a pinch begun on the small picture carries on here */
+/* fingers are followed on the whole window, so a pinch begun on the small picture or the text carries on here */
 const middle = () => { const p = [...fingers.values()]; return { x: p.reduce((s, q) => s + q.x, 0) / p.length, y: p.reduce((s, q) => s + q.y, 0) / p.length, gap: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 }; };
 let grip = null, speed = null, tap = null, start = null;
 addEventListener('pointerdown', e => {
   if (e.isPrimary) fingers.clear();
   const zooming = !viewer.hidden;
-  if (zooming ? e.target.closest('button') : !e.target.closest('#feed')) return;
+  if (reading() ? !e.target.closest('#read') : zooming ? e.target.closest('button') : !e.target.closest('#feed')) return;
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (reading() && fingers.size === 2) { clearTimeout(holding); hold = null; setPeek(true); }  // the text hides during a pinch
   if (!zooming && fingers.size === 2) zoomIn();
   cancelAnimationFrame(glide);
   grip = middle();
@@ -642,7 +647,7 @@ addEventListener('pointerdown', e => {
 addEventListener('pointermove', e => {
   if (!fingers.has(e.pointerId)) return;
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (!v) return;
+  if (!v || reading() && fingers.size < 2) return;  // one finger scrolls the text
   const m = middle(), now = performance.now();
   if (m.gap && grip.gap) zoomAt(v.scale * m.gap / grip.gap, m.x, m.y);
   v.x += m.x - grip.x;
@@ -655,7 +660,13 @@ addEventListener('pointermove', e => {
   if (start?.atFit && fingers.size === 1) paint(); else settle();
 });
 for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
-  if (!fingers.delete(e.pointerId) || !v) return;
+  if (!fingers.delete(e.pointerId)) return;
+  if (reading() && !fingers.size) {  // the text comes back over the picture, which stays zoomed
+    release();
+    if (v && v.scale <= fitScale() * 1.02) closeViewer();
+    return;
+  }
+  if (!v) return;
   if (fingers.size) { grip = middle(); speed = null; return; }
   if (type === 'pointercancel' || !start) return settle();
   const dx = e.clientX - start.x, dy = e.clientY - start.y;
@@ -688,7 +699,7 @@ $('shut').onclick = () => closeViewer();
 viewer.addEventListener('wheel', e => { e.preventDefault(); zoomAt(v.scale * Math.exp(-e.deltaY / 300), e.clientX, e.clientY); settle(); }, { passive: false });
 for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => { e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') v ? closeViewer() : unread();
+  if (e.key === 'Escape') reading() ? unread() : closeViewer();
   else if (v || reading() || gridded()) return;
   else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); }
 });
